@@ -4,7 +4,10 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#10271e">
-  <title>Random Four Cards</title>
+  <title>RolloCards</title>
+  <meta name="apple-mobile-web-app-title" content="RolloCards">
+  <link rel="icon" href="./favicon.ico" sizes="16x16 32x32 48x48">
+  <link rel="apple-touch-icon" href="./apple-touch-icon.png" sizes="180x180">
   <style>
     * { box-sizing: border-box; }
 
@@ -13,7 +16,9 @@
       min-height: 100vh;
       min-height: 100svh;
       display: grid;
-      place-items: center;
+      grid-template-rows: auto 1fr;
+      place-items: start center;
+      row-gap: 0.75rem;
       padding: max(1rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right))
         max(1rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
       background: radial-gradient(ellipse at top, #27503f, #10271e 75%);
@@ -31,18 +36,18 @@
       gap: clamp(0.75rem, 3vh, 1.5rem);
     }
 
-    h1 {
-      margin: 0;
-      text-align: center;
-      font: 700 clamp(1.65rem, 5vw, 3rem) Georgia, serif;
+    header {
+      align-self: start;
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
     }
 
-    .deck-picker {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
-      align-items: center;
-      gap: 0.5rem;
+    h1 {
+      margin: 0;
+      font: 700 clamp(1.5rem, 4vw, 2.25rem) Georgia, serif;
     }
 
     select, button {
@@ -92,7 +97,7 @@
 
     button { cursor: pointer; }
 
-    #stop-card { background: #efce73; }
+    #game-action { background: #efce73; }
 
     button:disabled {
       opacity: 0.55;
@@ -105,6 +110,7 @@
     }
 
     .actions {
+      grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
       align-items: center;
       justify-items: start;
     }
@@ -115,10 +121,18 @@
       padding-inline: clamp(0.45rem, 2vw, 0.75rem);
     }
 
-    #deal.game-over { opacity: 1; }
+    #game-action:is([data-phase="ready"], [data-phase="between-hands"], [data-phase="replay"]) {
+      background: #a9d5ff;
+    }
+
+    #game-action:is([data-phase="ready"], [data-phase="between-hands"], [data-phase="replay"]):hover {
+      background: #c4e3ff;
+    }
+
+    #game-action.game-over { opacity: 1; }
 
     @media (prefers-reduced-motion: no-preference) {
-      #deal.game-over { animation: game-over-flash 1s ease-in-out 3; }
+      #game-action.game-over { animation: game-over-flash 1s ease-in-out 3; }
     }
 
     @keyframes game-over-flash {
@@ -150,21 +164,19 @@
   </style>
 </head>
 <body>
+  <header>
+    <h1>RolloCards</h1>
+    <select id="deck" aria-label="Deck">
+      <option value="52">52 cards</option>
+      <option value="32">32 cards</option>
+      <option value="20">20 cards</option>
+    </select>
+  </header>
   <main>
-    <h1>Random Four Cards</h1>
-    <div class="deck-picker">
-      <label for="deck">Deck</label>
-      <select id="deck">
-        <option value="52">52 cards (full deck)</option>
-        <option value="32">32 cards (7–10, J, Q, K, A)</option>
-        <option value="20">20 cards (10, J, Q, K, A)</option>
-      </select>
-    </div>
     <div id="hand" aria-label="Four-card hand" role="group"></div>
     <div class="actions">
       <p id="hand-score" role="status"></p>
-      <button id="stop-card" type="button">Stop Card</button>
-      <button id="deal" type="button">Deal Again</button>
+      <button id="game-action" type="button" data-phase="ready">Start Game</button>
       <p id="game-total" role="status"></p>
     </div>
   </main>

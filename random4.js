@@ -14,8 +14,7 @@ const deckRanks = {
 };
 const deckSelect = document.getElementById('deck');
 const hand = document.getElementById('hand');
-const stopButton = document.getElementById('stop-card');
-const dealButton = document.getElementById('deal');
+const gameButton = document.getElementById('game-action');
 const handScore = document.getElementById('hand-score');
 const gameTotal = document.getElementById('game-total');
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -28,6 +27,7 @@ let nextSlotToStop = 0;
 let completedHands = 0;
 let totalPoints = 0;
 let gameOverTimer;
+let gamePhase = 'ready';
 
 function drawCard(cards) {
   const index = Math.floor(Math.random() * cards.length);
@@ -62,9 +62,12 @@ function replaceCard(slot, activeDeck) {
   };
 }
 
-function dealHand() {
+function getActiveDeck() {
   const allowedRanks = deckRanks[deckSelect.value];
-  const activeDeck = allowedRanks ? deck.filter(card => allowedRanks.has(card.rank)) : deck;
+  return allowedRanks ? deck.filter(card => allowedRanks.has(card.rank)) : deck;
+}
+
+function displayHand(activeDeck) {
   const remainingCards = [...activeDeck];
   const slots = Array.from({ length: 4 }, () => {
     const slot = document.createElement('div');
@@ -73,8 +76,14 @@ function dealHand() {
     return slot;
   });
   hand.replaceChildren(...slots);
+  return slots;
+}
+
+function dealHand() {
+  const activeDeck = getActiveDeck();
+  const slots = displayHand(activeDeck);
   nextSlotToStop = 0;
-  stopButton.disabled = false;
+  setGamePhase('spinning', 'Stop Card');
   handScore.textContent = '';
 
   replacementTimers.forEach(timer => clearTimeout(timer));
@@ -120,25 +129,39 @@ function showPoints(element, points, label) {
   element.replaceChildren(`${points} points`, detail);
 }
 
-function startGame() {
+function setGamePhase(phase, label) {
+  gamePhase = phase;
+  gameButton.dataset.phase = phase;
+  gameButton.textContent = label;
+  gameButton.disabled = phase === 'game-over';
+  gameButton.classList.toggle('game-over', gameButton.disabled);
+}
+
+function resetGame() {
   clearTimeout(gameOverTimer);
+  replacementTimers.forEach(timer => clearTimeout(timer));
+  replacementTimers = [];
   completedHands = 0;
   totalPoints = 0;
+  handScore.textContent = '';
   gameTotal.textContent = '';
-  dealButton.classList.remove('game-over');
-  dealButton.textContent = 'Deal Again';
-  dealButton.disabled = false;
+  setGamePhase('ready', 'Start Game');
+}
+
+function startGame() {
+  resetGame();
   dealHand();
 }
 
+function showReadyHand() {
+  resetGame();
+  displayHand(getActiveDeck());
+}
+
 function showGameOver() {
-  dealButton.textContent = 'Game Over';
-  dealButton.disabled = true;
-  dealButton.classList.add('game-over');
+  setGamePhase('game-over', 'Game Over');
   gameOverTimer = setTimeout(() => {
-    dealButton.classList.remove('game-over');
-    dealButton.textContent = 'Play Again';
-    dealButton.disabled = false;
+    setGamePhase('replay', 'Play Again');
   }, gameOverDuration);
 }
 
@@ -165,8 +188,7 @@ function stopNextCard() {
   }
 
   nextSlotToStop++;
-  stopButton.disabled = nextSlotToStop === hand.children.length;
-  if (stopButton.disabled) {
+  if (nextSlotToStop === hand.children.length) {
     const cards = Array.from(hand.children, slot => cardsByName.get(slot.firstElementChild.alt));
     const { name, points } = scoreHand(cards);
     showPoints(handScore, points, name);
@@ -174,13 +196,14 @@ function stopNextCard() {
     totalPoints += points;
     showPoints(gameTotal, totalPoints, 'Total');
     if (completedHands === handsPerGame) showGameOver();
+    else setGamePhase('between-hands', 'Deal Again');
   }
 }
 
-dealButton.addEventListener('click', () => {
-  if (completedHands === handsPerGame) startGame();
-  else dealHand();
+gameButton.addEventListener('click', () => {
+  if (gamePhase === 'spinning') stopNextCard();
+  else if (gamePhase === 'between-hands') dealHand();
+  else if (gamePhase === 'ready' || gamePhase === 'replay') startGame();
 });
-deckSelect.addEventListener('change', startGame);
-stopButton.addEventListener('click', stopNextCard);
-startGame();
+deckSelect.addEventListener('change', showReadyHand);
+showReadyHand();
